@@ -1,0 +1,2463 @@
+<!DOCTYPE html>
+<html lang="ja">
+<!--
+  【このアプリの大切なルール】
+  1. スマホ用：スマートフォンで指だけで操作しやすい大きさと配置にする
+  2. スマホに収まる：横にはみ出さず、1画面にすっきり収まるようにする
+  3. 見やすく使いやすい：文字やボタンをシンプルにして、迷わず使えるようにする
+-->
+
+<head>
+  <meta charset="UTF-8">
+  <!-- スマートフォンの画面幅にぴったり合わせる設定 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <!-- スマホのホーム画面にアプリとして追加するときのアイコン・名前設定 -->
+  <link rel="icon" href="icon.jpg">
+  <link rel="apple-touch-icon" href="icon.jpg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="荷物割り当て">
+  <meta name="theme-color" content="#3182ce">
+  <title>荷物割り当て</title>
+  <style>
+    /* 全体の設定（スマホのタッチ操作を快適にするルール） */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      /* タップしたときの青い四角枠を消す */
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: #f0f4f8;
+      color: #2d3748;
+      margin: 0;
+      padding: 4px;
+      /* スマホ画面の端に合わせたスリムな余白 */
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      overflow-x: clip;
+      /* 横スクロールを防止しつつ、中の縦スクロールを邪魔しない */
+      width: 100%;
+    }
+
+    /* まんなかの白いカード枠（スマホの縦長画面にフィットさせる） */
+    .container {
+      width: 100%;
+      max-width: 440px;
+      /* スマホで一番見やすい横幅 */
+      margin: 0 auto;
+      background-color: #ffffff;
+      padding: 10px 8px;
+      /* 左右余白をスリムにして画面内に収める */
+      border-radius: 14px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      border: 1px solid #e2e8f0;
+      flex: 1;
+      overflow-x: hidden;
+      overflow-x: clip;
+    }
+
+    /* アプリの上部バー（左に通知ボタン、右にアプリ名） */
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #edf2f7;
+    }
+
+    /* タイトル（シンプルで落ち着いたデザイン） */
+    h1 {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #0f172a;
+      margin: 0;
+      text-align: right;
+    }
+
+    /* 共有リンクから開いたときだけの案内バナー */
+    .viewer-banner {
+      display: none;
+      background-color: #ebf8ff;
+      border: 1.5px solid #bee3f8;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .viewer-banner-title {
+      font-size: 15px;
+      font-weight: bold;
+      color: #2b6cb0;
+      margin-bottom: 4px;
+    }
+
+    .viewer-banner-sub {
+      font-size: 12px;
+      color: #4a5568;
+    }
+
+    /* 共有リンクを開いた「見る専用モード」では編集やタブ、戻るボタンをかくす */
+    body.viewer-mode .tab-nav,
+    body.viewer-mode .share-box-container,
+    body.viewer-mode .viewer-hide,
+    body.viewer-mode .btn-edit-item-chip,
+    body.viewer-mode #btn-global-back {
+      display: none !important;
+    }
+
+    body.viewer-mode .viewer-banner {
+      display: block;
+      padding: 6px 10px;
+      margin-bottom: 8px;
+    }
+
+    /* 見る専用モードでは1画面にすっきり収めてスクロールなしで全員を見やすくする */
+    body.viewer-mode .app-header {
+      margin-bottom: 6px;
+      padding-bottom: 4px;
+    }
+
+    body.viewer-mode .result-list {
+      gap: 6px;
+    }
+
+    /* 7人以下のときはスクロールバーをなくして、大きく見やすく表示する */
+    body.viewer-mode.no-scroll-list .result-list {
+      max-height: none;
+      overflow-y: visible;
+    }
+
+    /* 見る専用モードでは名前と荷物の文字を少し大きくして見やすくする */
+    body.viewer-mode .result-member-name {
+      font-size: 16px;
+    }
+
+    body.viewer-mode .result-item-chip {
+      font-size: 14px;
+      padding: 4px 10px;
+    }
+
+    /* 4つのタブを切り替えるボタンの並び */
+    .tab-nav {
+      display: flex;
+      gap: 3px;
+      margin-bottom: 14px;
+      background-color: #edf2f7;
+      padding: 4px;
+      border-radius: 10px;
+    }
+
+    .tab-nav-btn {
+      flex: 1;
+      min-height: 40px;
+      /* 指でタップしやすい高さ */
+      padding: 4px 1px;
+      font-size: 11px;
+      /* 4つ並んでも一行でおさまる大きさ */
+      font-weight: bold;
+      white-space: nowrap;
+      /* 文字が途中で改行されないルール */
+      border: none;
+      background: transparent;
+      color: #718096;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      line-height: 1;
+      transition: background-color 0.15s, transform 0.1s;
+      user-select: none;
+    }
+
+    /* タブの数字バッジ（高さがずれないようにきれいに整える） */
+    .tab-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      font-size: 11px;
+      font-weight: bold;
+      border-radius: 10px;
+      background-color: #e2e8f0;
+      color: #4a5568;
+      line-height: 1;
+    }
+
+    /* 指で押した瞬間のフィードバック（少し沈む） */
+    .tab-nav-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* 今開いているタブの見た目 */
+    .tab-nav-btn.active {
+      background-color: #ffffff;
+      color: #2b6cb0;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+    }
+
+    .tab-nav-btn.active .tab-badge {
+      background-color: #ebf8ff;
+      color: #2b6cb0;
+    }
+
+    /* タブの中身（選ばれていないタブはかくす） */
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* 入力エリアのセット（文字を入れる枠 ＋ 追加ボタン） */
+    .input-group {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      width: 100%;
+    }
+
+    .text-input {
+      flex: 1;
+      min-width: 0;
+      /* フレックスコンテナ内で縮めるようにして右端のはみ出しを防止！ */
+      min-height: 42px;
+      /* スマホで押しやすい高さ */
+      padding: 8px 10px;
+      font-size: 16px;
+      /* スマホで入力時に画面が勝手にズームしない */
+      border: 2px solid #cbd5e0;
+      border-radius: 8px;
+      outline: none;
+      background-color: #ffffff;
+    }
+
+    .text-input:focus {
+      border-color: #3182ce;
+    }
+
+    .btn-add {
+      background-color: #3182ce;
+      color: #ffffff;
+      border: none;
+      min-height: 42px;
+      min-width: 60px;
+      /* スマホ幅でもはみ出さないスリムな幅 */
+      padding: 0 10px;
+      font-size: 14px;
+      font-weight: bold;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      /* ボタンの文字がつぶれないようにする */
+      transition: transform 0.1s;
+    }
+
+    /* タップしたときの動き（沈む） */
+    .btn-add:active {
+      transform: scale(0.94);
+      background-color: #2b6cb0;
+    }
+
+    /* セットボタン（大会用・練習試合用） */
+    .preset-group {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .btn-preset {
+      flex: 1;
+      min-height: 44px;
+      /* タッチしやすい高さ */
+      padding: 8px;
+      font-size: 13px;
+      font-weight: bold;
+      border: 1px solid #cbd5e0;
+      background-color: #f7fafc;
+      color: #4a5568;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    /* えらばれているセットボタン（少し色を濃くしてわかりやすくする） */
+    .btn-preset.active {
+      background-color: #cbd5e0;
+      color: #1a202c;
+      border-color: #a0aec0;
+    }
+
+    .btn-preset:active {
+      transform: scale(0.96);
+    }
+
+    /* リストの上に出す案内（件数など） */
+    .list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      font-size: 13px;
+      color: #718096;
+      font-weight: bold;
+    }
+
+    /* リストのすぐ上に置く1行の小さなヒント */
+    .list-sub-hint {
+      font-size: 11px;
+      color: #a0aec0;
+      margin-bottom: 6px;
+    }
+
+    /* 名札ボタン（チップ）が並ぶエリア（スマホで枠の中だけスムーズにスクロール） */
+    .badge-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 70px;
+      max-height: 45vh;
+      max-height: 45dvh;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
+      padding: 8px;
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      align-content: flex-start;
+    }
+
+    /* まだ何もないときのメッセージ */
+    .empty-message {
+      width: 100%;
+      text-align: center;
+      color: #a0aec0;
+      font-size: 13px;
+      padding: 24px 0;
+    }
+
+    /* メンバーの名札ボタン（タップで参加／お休みを切りかえられる） */
+    .member-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background-color: #ebf8ff;
+      color: #2b6cb0;
+      border: 1px solid #bee3f8;
+      padding: 2px 4px 2px 10px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: bold;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      min-height: 32px;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.15s, opacity 0.15s;
+      /* 指で触りやすい大きさ */
+    }
+
+    /* 今日お休み中のメンバーの見た目（うすいグレーにする） */
+    .member-badge.is-absent {
+      background-color: #edf2f7;
+      color: #a0aec0;
+      border-color: #cbd5e0;
+    }
+
+    /* お休み中の名札につく小さな「休み」マーク */
+    .absent-tag {
+      font-size: 10px;
+      font-weight: bold;
+      background-color: #cbd5e0;
+      color: #4a5568;
+      padding: 1px 5px;
+      border-radius: 8px;
+    }
+
+    /* 荷物の名札ボタン */
+    .item-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background-color: #fefcbf;
+      color: #975a16;
+      border: 1px solid #faf089;
+      padding: 2px 4px 2px 6px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: bold;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      min-height: 32px;
+    }
+
+    /* 荷物の重さマークボタン（タップで 重 → 中 → 軽 と切りかわる） */
+    .btn-weight {
+      border: 1.5px solid currentColor;
+      border-radius: 12px;
+      min-width: 28px;
+      min-height: 26px;
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      line-height: 1.2;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      transition: transform 0.1s;
+    }
+
+    .btn-weight:active {
+      transform: scale(0.92);
+    }
+
+    /* 重い荷物の色（赤っぽく目立たせる） */
+    .btn-weight.weight-heavy {
+      background-color: #fed7d7;
+      color: #c53030;
+    }
+
+    /* ふつうの荷物の色（オレンジ系） */
+    .btn-weight.weight-normal {
+      background-color: #feebc8;
+      color: #9c4221;
+    }
+
+    /* 軽い荷物の色（みどり系） */
+    .btn-weight.weight-light {
+      background-color: #c6f6d5;
+      color: #276749;
+    }
+
+    /* 🗑️ ゴミ箱ボタン（指で押しやすいようにタッチ範囲を40pxに広げる） */
+    .btn-delete {
+      background: none;
+      border: none;
+      cursor: pointer;
+      width: 38px;
+      height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      line-height: 1;
+      border-radius: 50%;
+      transition: transform 0.1s, background-color 0.15s;
+    }
+
+    .btn-delete:active {
+      transform: scale(1.25);
+      background-color: rgba(0, 0, 0, 0.08);
+    }
+
+    /* 画面下のアクションボタン（親指で押しやすい大きなボタン） */
+    .action-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 48px;
+      /* 押しやすいタップサイズ */
+      background-color: #3182ce;
+      color: #ffffff;
+      border: none;
+      padding: 12px;
+      font-size: 15px;
+      font-weight: bold;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: center;
+      user-select: none;
+      transition: transform 0.1s;
+    }
+
+    .action-btn:active {
+      transform: scale(0.97);
+      background-color: #2b6cb0;
+    }
+
+    .action-btn.secondary {
+      background-color: #edf2f7;
+      color: #4a5568;
+      margin-top: 8px;
+    }
+
+    .action-btn.secondary:active {
+      background-color: #e2e8f0;
+    }
+
+    /* 当番を決めるメインボタン */
+    .btn-decide {
+      background-color: #dd6b20;
+    }
+
+    .btn-decide:active {
+      background-color: #c05621;
+    }
+
+    /* 割り当て結果のリスト */
+    .result-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 320px;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
+      margin-bottom: 14px;
+      padding-right: 2px;
+    }
+
+    /* メンバーごとの結果行（一行でキレイにそろえ、タップできるようにする） */
+    .result-row {
+      display: flex;
+      align-items: center;
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.15s, transform 0.1s;
+    }
+
+    .result-row:active {
+      transform: scale(0.98);
+      background-color: #ebf8ff;
+    }
+
+    .result-member-name {
+      flex: 0 0 64px;
+      font-weight: bold;
+      font-size: 13px;
+      color: #2b6cb0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 荷物が並ぶ部分（スマホの横幅からはみ出さないようにする） */
+    .result-items-box {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* 担当する荷物の小さなタグ（長い名前は自動で折り返す） */
+    .result-item-chip {
+      display: inline-flex;
+      align-items: center;
+      max-width: 100%;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e0;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: #2d3748;
+      font-weight: bold;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      word-break: break-word;
+      line-height: 1.3;
+    }
+
+    .no-items-text {
+      font-size: 12px;
+      color: #a0aec0;
+    }
+
+    /* 👤 じぶん専用の荷物確認画面（大きく見やすく表示するルール） */
+    .personal-view-container {
+      background-color: #ffffff;
+      border: 2px solid #bee3f8;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+    }
+
+    .personal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      border-bottom: 2px dashed #e2e8f0;
+      padding-bottom: 10px;
+    }
+
+    .personal-member-title {
+      font-size: 18px;
+      font-weight: bold;
+      color: #2b6cb0;
+    }
+
+    .personal-count-badge {
+      font-size: 13px;
+      background-color: #ebf8ff;
+      color: #2b6cb0;
+      border: 1px solid #bee3f8;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-weight: bold;
+    }
+
+    .personal-items-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .personal-item-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background-color: #fffaf0;
+      border: 1.5px solid #feebc8;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 15px;
+      font-weight: bold;
+      color: #7b341e;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+    }
+
+    .btn-back-to-all {
+      width: 100%;
+      min-height: 44px;
+      background-color: #edf2f7;
+      color: #4a5568;
+      border: 1px solid #cbd5e0;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s, transform 0.1s;
+    }
+
+    .btn-back-to-all:active {
+      transform: scale(0.97);
+      background-color: #e2e8f0;
+    }
+
+    /* 📤 LINEやメールで結果を送るエリアのスタイル */
+    .share-box-container {
+      background-color: #ebf8ff;
+      border: 1.5px solid #bee3f8;
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 14px;
+      margin-bottom: 12px;
+    }
+
+    .share-box-title {
+      font-size: 14px;
+      font-weight: bold;
+      color: #2b6cb0;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .share-hint {
+      font-size: 11px;
+      color: #4a5568;
+      line-height: 1.45;
+      margin-bottom: 8px;
+    }
+
+    /* アプリと同じ結果ページを送る・保存するメインボタン */
+    .btn-share-page {
+      width: 100%;
+      min-height: 44px;
+      background-color: #3182ce;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 8px;
+      transition: background-color 0.15s, transform 0.1s;
+    }
+
+    .btn-share-page:active {
+      transform: scale(0.97);
+      background-color: #2b6cb0;
+    }
+
+    /* 荷物の編集ボタン */
+    .btn-edit-item-chip {
+      background: none;
+      border: none;
+      color: #e53e3e;
+      cursor: pointer;
+      font-size: 11px;
+      padding: 0 0 0 4px;
+    }
+
+    /* 履歴リスト（一目でたくさん見渡せるコンパクトな並び） */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 400px;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
+      margin-bottom: 12px;
+    }
+
+    .history-card {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 6px 10px;
+      cursor: pointer;
+      transition: background-color 0.15s, transform 0.1s;
+    }
+
+    .history-card:active {
+      transform: scale(0.98);
+      background-color: #f7fafc;
+    }
+
+    .history-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 0;
+    }
+
+    .history-card-title {
+      font-weight: bold;
+      font-size: 13px;
+      color: #2d3748;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .history-card-date {
+      font-size: 11px;
+      color: #a0aec0;
+      white-space: nowrap;
+    }
+
+    /* 📱 アプリ風の確認ダイアログ（モーダルポップアップ）のスタイル */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background-color: #ffffff;
+      width: 100%;
+      max-width: 320px;
+      border-radius: 16px;
+      padding: 18px 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      text-align: center;
+      transform: scale(0.9);
+      transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .modal-overlay.active .modal-card {
+      transform: scale(1);
+    }
+
+    .modal-icon {
+      font-size: 32px;
+      margin-bottom: 8px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: bold;
+      color: #1a202c;
+      margin-bottom: 6px;
+    }
+
+    .modal-message {
+      font-size: 13px;
+      color: #4a5568;
+      line-height: 1.5;
+      margin-bottom: 16px;
+      white-space: pre-line;
+    }
+
+    .modal-input {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 10px;
+      font-size: 16px;
+      border: 2px solid #cbd5e0;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      outline: none;
+    }
+
+    .modal-input:focus {
+      border-color: #3182ce;
+    }
+
+    .modal-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .modal-btn {
+      flex: 1;
+      min-height: 40px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: bold;
+      border: none;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.15s, transform 0.1s;
+    }
+
+    .modal-btn:active {
+      transform: scale(0.96);
+    }
+
+    .modal-btn-cancel {
+      background-color: #edf2f7;
+      color: #4a5568;
+    }
+
+    .modal-btn-ok {
+      background-color: #3182ce;
+      color: #ffffff;
+    }
+
+    .modal-btn-danger {
+      background-color: #e53e3e;
+      color: #ffffff;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+    <!-- アプリの上部バー -->
+    <div class="app-header">
+      <button type="button" id="btn-global-back" class="btn-back-to-all"
+        style="width: auto; flex-shrink: 0; padding: 4px 10px; font-size: 12px; min-height: 30px; margin: 0;">⬅️
+        戻る</button>
+      <h1 style="text-align: right; white-space: nowrap;">荷物割り当て</h1>
+    </div>
+
+    <!-- 共有リンクから開いたときだけ表示される案内 -->
+    <div class="viewer-banner" id="viewer-banner">
+      <div class="viewer-banner-title" id="viewer-banner-title">📦 割り当て結果</div>
+      <div class="viewer-banner-sub">自分の名前をタップ</div>
+    </div>
+
+    <!-- 4つのタブ切り替えボタン（メンバー・荷物・結果・記録） -->
+    <div class="tab-nav">
+      <button type="button" class="tab-nav-btn active" id="tab-btn-1">① メンバー<span class="tab-badge"
+          id="count-member">0</span></button>
+      <button type="button" class="tab-nav-btn" id="tab-btn-2">② 荷物<span class="tab-badge"
+          id="count-item">0</span></button>
+      <button type="button" class="tab-nav-btn" id="tab-btn-3">③ 結果</button>
+      <button type="button" class="tab-nav-btn" id="tab-btn-4">④ 記録</button>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 画面1: メンバーの管理画面 -->
+    <!-- ========================================== -->
+    <div class="tab-panel active" id="panel-1">
+      <!-- メンバーの入力欄と＋ボタン -->
+      <div class="input-group">
+        <input type="text" id="input-member" class="text-input" placeholder="名前を入力（例: たろう）">
+        <button type="button" id="btn-add-member" class="btn-add">＋ 追加</button>
+      </div>
+
+      <!-- メンバー名札ボタンの一覧 -->
+      <div class="list-header">
+        <span>登録されたメンバー</span>
+        <!-- メンバーを最初の8人に戻すボタン -->
+        <button type="button" id="btn-reset-members"
+          style="background: none; border: 1px solid #cbd5e0; border-radius: 6px; padding: 2px 8px; font-size: 11px; color: #4a5568; cursor: pointer;">↺ 初期セットに戻す</button>
+      </div>
+      <div class="list-sub-hint">名前をタップすると「お休み」にできます</div>
+      <div id="member-badges" class="badge-container">
+        <!-- ここにメンバーの名札ボタンが映し出されます -->
+      </div>
+
+      <!-- 荷物画面へ進むボタン -->
+      <button type="button" class="action-btn" id="btn-to-items">荷物の登録に進む ➔</button>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 画面2: 荷物の管理画面 -->
+    <!-- ========================================== -->
+    <div class="tab-panel" id="panel-2">
+      <!-- 大会・練習試合の便利セットボタン -->
+      <div class="preset-group">
+        <button type="button" class="btn-preset active" id="btn-preset-tournament">大会セット</button>
+        <button type="button" class="btn-preset" id="btn-preset-practice">練習試合セット</button>
+      </div>
+
+      <!-- 荷物の入力欄と＋ボタン -->
+      <div class="input-group">
+        <input type="text" id="input-item" class="text-input" placeholder="荷物の名前を入力（例: ボール袋）">
+        <button type="button" id="btn-add-item" class="btn-add">＋ 追加</button>
+      </div>
+
+      <!-- 荷物名札ボタンの一覧 -->
+      <div class="list-header">
+        <span>今日の荷物</span>
+        <button type="button" id="btn-reset-preset"
+          style="background: none; border: 1px solid #cbd5e0; border-radius: 6px; padding: 2px 8px; font-size: 11px; color: #4a5568; cursor: pointer;">↺ 初期セットに戻す</button>
+      </div>
+      <div class="list-sub-hint">重・中・軽をタップすると重さを変えられます</div>
+      <div id="item-badges" class="badge-container">
+        <!-- ここに荷物の名札ボタンが映し出されます -->
+      </div>
+
+      <!-- 当番を決めるメインボタン -->
+      <button type="button" class="action-btn btn-decide" id="btn-decide-duty">🎲 当番を決める！</button>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 画面3: 割り当て結果の画面 -->
+    <!-- ========================================== -->
+    <div class="tab-panel" id="panel-3">
+      <!-- ① 全員の結果一覧画面 -->
+      <div id="view-result-all">
+        <div class="list-header" style="white-space: nowrap; gap: 8px;">
+          <span id="result-summary" style="white-space: nowrap; font-size: 13px;">割り当て結果</span>
+          <span style="font-size: 11px; color: #3182ce; font-weight: bold; white-space: nowrap;">名前をタップで拡大</span>
+        </div>
+
+        <!-- 結果行の一覧 -->
+        <div id="result-list" class="result-list">
+          <!-- ここに「名前 ➔ 荷物」が映し出されます -->
+        </div>
+
+        <!-- 📤 保存・共有の専用画面を開くボタン（結果が決まったときだけ表示！） -->
+        <button type="button" class="action-btn share-box-container" id="btn-open-share-modal"
+          style="display: none; background-color: #3182ce; color: #ffffff; border: none; margin-top: 4px; margin-bottom: 10px;">
+          📤 結果を記録・共有する
+        </button>
+
+        <!-- もう一度くじを引くボタン -->
+        <button type="button" class="action-btn btn-decide viewer-hide" id="btn-reshuffle">🔄 もう一度くじを引き直す</button>
+        <button type="button" class="action-btn secondary viewer-hide" id="btn-to-history-from-result">記録を見る</button>
+      </div>
+
+      <!-- ② 👤 個人専用の荷物確認画面（名前をタップすると表示） -->
+      <div id="view-result-personal" style="display: none;">
+        <button type="button" class="btn-back-to-all" id="btn-back-to-all" style="margin-bottom: 12px;">⬅️
+          全員の一覧に戻る</button>
+        <div class="personal-view-container" id="personal-container-content">
+          <!-- ここにタップした人の荷物がドーンと大きく映し出されます -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 画面4: 過去の割り当て記録画面 -->
+    <!-- ========================================== -->
+    <div class="tab-panel" id="panel-4">
+      <div class="list-header">
+        <span>🏆 過去の割り当て記録</span>
+      </div>
+      <div id="history-list" class="history-list">
+        <!-- ここに過去の大会・練習試合のカードが映し出されます -->
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 📤 保存・共有の専用ポップアップ画面 -->
+  <div class="modal-overlay" id="share-modal">
+    <div class="modal-card" style="max-width: 340px;">
+      <div class="modal-icon">📤</div>
+      <div class="modal-title">結果を記録・共有する</div>
+      <div class="modal-message" style="margin-bottom: 10px;">
+        試合や予定の名前を入れて、記録や共有をしてね！
+      </div>
+      <input type="text" id="input-duty-match-name" class="modal-input" placeholder="例: 6/15 〇〇中練習試合">
+      <div id="share-copy-status"
+        style="display: none; font-size: 13px; font-weight: bold; color: #2f855a; margin-bottom: 8px;">
+        ✅ 共有URLをコピーしました！
+      </div>
+      <button type="button" class="btn-share-page" id="btn-share-url-one"
+        style="background-color: #3182ce; margin-bottom: 8px;">
+        📤 共有
+      </button>
+      <button type="button" class="modal-btn modal-btn-cancel" id="btn-close-share-modal"
+        style="width: 100%; margin-top: 4px;">
+        閉じる
+      </button>
+    </div>
+  </div>
+
+  <!-- 📱 アプリ風の確認ダイアログ（モーダル画面） -->
+  <div class="modal-overlay" id="app-modal">
+    <div class="modal-card">
+      <div class="modal-icon" id="modal-icon">🚪</div>
+      <div class="modal-title" id="modal-title"></div>
+      <div class="modal-message" id="modal-message"></div>
+      <input type="text" id="modal-input" class="modal-input" style="display: none;">
+      <div class="modal-buttons" id="modal-buttons">
+        <button type="button" class="modal-btn modal-btn-cancel" id="modal-btn-cancel">キャンセル</button>
+        <button type="button" class="modal-btn modal-btn-ok" id="modal-btn-ok">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // ここからが「動きのルール」を決めるプログラムです
+    // ==========================================
+
+    // 1. データを覚えておく箱（配列や保存データ）
+    // メンバー一覧と過去の記録をブラウザから読み込む（グループなしでシンプルに保存）
+    const defaultMembers = ['しゅうご', 'ぜんと', 'はると', 'ゆうま', 'とうま', 'あきら', 'はるま', 'せいすけ'];
+    const savedOldCode = localStorage.getItem('duty_current_group_code') || '';
+    const initialMembersStr =
+      localStorage.getItem('duty_members') ||
+      localStorage.getItem(`duty_members_${savedOldCode}`) ||
+      JSON.stringify(defaultMembers);
+    let memberList = JSON.parse(initialMembersStr);
+
+    // もし0人、または昔の初期メンバー（たろう・じろう・はなこ）のまま残っていたら、新しい8人に入れかえる
+    if (
+      memberList.length === 0 ||
+      (memberList.length === 3 &&
+        memberList[0] === 'たろう' &&
+        memberList[1] === 'じろう' &&
+        memberList[2] === 'はなこ')
+    ) {
+      memberList = [...defaultMembers];
+      localStorage.setItem('duty_members', JSON.stringify(memberList));
+    } else if (!localStorage.getItem('duty_added_seisuke')) {
+      // 前の7人のまま保存されていた場合も、一度だけ「せいすけ」を自動で追加する
+      if (!memberList.includes('せいすけ')) {
+        memberList.push('せいすけ');
+        localStorage.setItem('duty_members', JSON.stringify(memberList));
+      }
+      localStorage.setItem('duty_added_seisuke', '1');
+    }
+    let itemList = [];
+    let isTransitioning = false; // 画面切り替え中の誤タップを防ぐ旗
+    let isViewerMode = false;    // 共有リンクから開いた「見る専用モード」かどうかの旗
+
+    const initialHistoryStr =
+      localStorage.getItem('duty_history') ||
+      localStorage.getItem(`duty_history_${savedOldCode}`) ||
+      '[]';
+    let dutyHistory = JSON.parse(initialHistoryStr);
+    // 昔の記録にIDがついていない場合は、見分けられるように番号（ID）をつけておく
+    dutyHistory.forEach((rec, idx) => {
+      if (!rec.id) {
+        rec.id = `hist_init_${Date.now()}_${idx}`;
+      }
+    });
+
+    // 定番の荷物セット（あらかじめ決まっている荷物のリスト）
+    const tournamentPreset = [
+      'ボール袋①（6個）', 'ボール袋②（6個）', 'ボール袋③（3個）', 'ボールかご', 'メディカル',
+      'うちわ', '部旗', 'シューダスター', '作戦ボード,スコアシート',
+      'キーパー　中身有り', 'キーパー　中身なし', 'アイスボックス', 'ブルーシート'
+    ];
+
+    const practicePreset = [
+      'ボール袋①（6個）', 'ボール袋②（6個）', 'ボール袋③（3個）', 'ボールかご', 'メディカル',
+      'うちわ', 'シューダスター', '作戦ボード,スコアシート',
+      'キーパー　中身有り', 'キーパー　中身なし', 'アイスボックス'
+    ];
+
+    // すでに保存されている荷物に「ボール袋③（2個）」があれば、一度だけ「ボール袋③（3個）」に入れかえる
+    if (!localStorage.getItem('duty_ballbag_3')) {
+      ['duty_items_tournament', 'duty_items_practice', 'duty_items'].forEach((key) => {
+        const savedStr = localStorage.getItem(key);
+        if (!savedStr) return;
+        try {
+          const list = JSON.parse(savedStr);
+          if (Array.isArray(list)) {
+            const updated = list.map((it) => (it === 'ボール袋③（2個）' ? 'ボール袋③（3個）' : it));
+            localStorage.setItem(key, JSON.stringify(updated));
+          }
+        } catch (err) {
+          // 読み込めないときはそのままにする
+        }
+      });
+      localStorage.setItem('duty_ballbag_3', '1');
+    }
+
+    // 荷物ごとの「重い・ふつう・軽い」の設定を覚えておく箱（ブラウザから読み込む）
+    let itemWeights = {};
+    try {
+      const savedWeights = localStorage.getItem('duty_item_weights');
+      if (savedWeights) {
+        itemWeights = JSON.parse(savedWeights) || {};
+      }
+    } catch (err) {
+      itemWeights = {};
+    }
+
+    // 荷物の名前から「最初の重さ（heavy / normal / light）」を自動で決めるルール
+    function getDefaultWeightLevel(itemName) {
+      const name = String(itemName).toLowerCase();
+
+      // 1. 重い荷物（ボール袋6個・ボールかご・アイスボックス・キーパー中身有り など）
+      const heavyKeywords = [
+        'ボールかご', 'キーパー　中身有り', 'アイスボックス', 'クーラーボックス', 'クーラー',
+        'ジャグ', 'ウォーター', 'タンク', '給水', '水筒', 'ボトル',
+        'テント', 'タープ', 'ベンチ', '机', 'テーブル', 'チェア', '椅子', 'いす',
+        '重い', '大型'
+      ];
+
+      // ボール袋は1〜3個なら「ふつう」、それ以外（6個など）は「重い」にする
+      if (name.includes('ボール袋') || name.includes('ボールバック') || name.includes('ボールバッグ')) {
+        if (name.includes('1個') || name.includes('2個') || name.includes('3個')) {
+          return 'normal';
+        }
+        return 'heavy';
+      }
+
+      if (heavyKeywords.some((keyword) => name.includes(keyword))) {
+        return 'heavy';
+      }
+
+      // 2. 軽い荷物（うちわ・ブルーシート・シューダスター・作戦ボード など）
+      const lightKeywords = [
+        'うちわ', '扇子', 'ブルーシート', 'シート', 'シューダスター', 'モップ', '雑巾', 'ぞうきん', 'タオル',
+        '作戦ボード', 'スコアシート', 'ファイル', 'バインダー', 'ノート', 'ペン', '紙',
+        'ストップウォッチ', 'タイマー', '笛', 'ホイッスル', '救急絆', '軽い', '小物'
+      ];
+
+      if (lightKeywords.some((keyword) => name.includes(keyword))) {
+        return 'light';
+      }
+
+      // 3. それ以外は「ふつう」にする（ボール袋3個・メディカル・部旗・キーパー中身なし など）
+      return 'normal';
+    }
+
+    // いまその荷物が「重・中・軽」のどれになっているか取り出すルール
+    function getItemWeightLevel(itemName) {
+      const custom = itemWeights[itemName];
+      if (custom === 'heavy' || custom === 'normal' || custom === 'light') {
+        return custom;
+      }
+      return getDefaultWeightLevel(itemName);
+    }
+
+    // 重さの種類を、計算用の点数と画面に出す文字に変えるルール
+    function getItemWeightInfo(itemName) {
+      const level = getItemWeightLevel(itemName);
+      if (level === 'heavy') {
+        return { level: 'heavy', label: '重', weight: 5.0, isHeavy: true };
+      }
+      if (level === 'light') {
+        return { level: 'light', label: '軽', weight: 1.0, isHeavy: false };
+      }
+      return { level: 'normal', label: '中', weight: 2.5, isHeavy: false };
+    }
+
+    // 重さボタンをタップしたときに「重 → 中 → 軽 → 重」と切りかえて保存するルール
+    function toggleItemWeight(itemName) {
+      const current = getItemWeightLevel(itemName);
+      const next = current === 'heavy' ? 'normal' : current === 'normal' ? 'light' : 'heavy';
+      itemWeights[itemName] = next;
+      localStorage.setItem('duty_item_weights', JSON.stringify(itemWeights));
+    }
+
+    // 2. 画面の部品を見つけて準備する
+    const tabBtn1 = document.getElementById('tab-btn-1');
+    const tabBtn2 = document.getElementById('tab-btn-2');
+    const tabBtn3 = document.getElementById('tab-btn-3');
+    const tabBtn4 = document.getElementById('tab-btn-4');
+    const panel1 = document.getElementById('panel-1');
+    const panel2 = document.getElementById('panel-2');
+    const panel3 = document.getElementById('panel-3');
+    const panel4 = document.getElementById('panel-4');
+
+    const inputMember = document.getElementById('input-member');
+    const btnAddMember = document.getElementById('btn-add-member');
+    const memberBadges = document.getElementById('member-badges');
+    const countMember = document.getElementById('count-member');
+
+    const inputItem = document.getElementById('input-item');
+    const btnAddItem = document.getElementById('btn-add-item');
+    const itemBadges = document.getElementById('item-badges');
+    const countItem = document.getElementById('count-item');
+
+    const btnPresetTournament = document.getElementById('btn-preset-tournament');
+    const btnPresetPractice = document.getElementById('btn-preset-practice');
+
+    const btnToItems = document.getElementById('btn-to-items');
+    const btnDecideDuty = document.getElementById('btn-decide-duty');
+    const btnReshuffle = document.getElementById('btn-reshuffle');
+    const btnToHistoryFromResult = document.getElementById('btn-to-history-from-result');
+
+    const resultSummary = document.getElementById('result-summary');
+    const resultListElement = document.getElementById('result-list');
+    const viewResultAll = document.getElementById('view-result-all');
+    const viewResultPersonal = document.getElementById('view-result-personal');
+    const personalContainerContent = document.getElementById('personal-container-content');
+    const btnBackToAll = document.getElementById('btn-back-to-all');
+
+    // 記録の部品
+    const historyListElement = document.getElementById('history-list');
+
+    // 📤 記録・共有の部品
+    const shareModal = document.getElementById('share-modal');
+    const btnOpenShareModal = document.getElementById('btn-open-share-modal');
+    const btnCloseShareModal = document.getElementById('btn-close-share-modal');
+    const inputDutyMatchName = document.getElementById('input-duty-match-name');
+    const viewerBannerTitle = document.getElementById('viewer-banner-title');
+
+    // 直近で計算された割り当て結果と、その記録IDを覚えておく箱
+    let currentLatestAssignments = null;
+    let currentHistoryId = null;
+
+    // いま開いている結果の変更（試合名や荷物の追加・削除）を、記録（履歴）にもすぐ反映するルール
+    function syncCurrentHistoryRecord() {
+      if (!currentHistoryId || isViewerMode) return;
+      const targetRecord = dutyHistory.find((rec) => rec.id === currentHistoryId);
+      if (!targetRecord) return;
+      targetRecord.matchName = inputDutyMatchName.value.trim();
+      if (currentLatestAssignments) {
+        targetRecord.assignments = JSON.parse(JSON.stringify(currentLatestAssignments));
+        // 荷物を足したり消したりしたとき、記録のタイトルにある人数・個数も最新に更新する
+        const totalItems = currentLatestAssignments.reduce((sum, a) => sum + (a.items ? a.items.length : 0), 0);
+        const prefix = (targetRecord.title || currentPresetName).split('（')[0];
+        targetRecord.title = `${prefix}（${currentLatestAssignments.length}人 / ${totalItems}個）`;
+      }
+      localStorage.setItem('duty_history', JSON.stringify(dutyHistory));
+      renderHistory();
+    }
+
+    // 試合名の入力欄を書きかえたら、リアルタイムで記録の名前も更新する
+    inputDutyMatchName.addEventListener('input', () => {
+      syncCurrentHistoryRecord();
+    });
+
+    // 「結果を記録・共有する」ポップアップを開く・とじる動き
+    btnOpenShareModal.addEventListener('click', () => {
+      if (isTransitioning) return; // 画面が切り替わった直後の誤タップを防ぐ
+      if (!hasAssignmentsOrAlert()) return;
+      // まだ記録されていない新しい結果のときだけ、新しく1件追加する（重複を防ぐ）
+      if (!currentHistoryId) {
+        saveToHistory(currentLatestAssignments);
+      } else {
+        syncCurrentHistoryRecord();
+      }
+      const shareCopyStatus = document.getElementById('share-copy-status');
+      if (shareCopyStatus) {
+        shareCopyStatus.style.display = 'none';
+      }
+      shareModal.classList.add('active');
+    });
+    btnCloseShareModal.addEventListener('click', () => {
+      shareModal.classList.remove('active');
+    });
+    // 共有ポップアップの外側（暗い背景）をタップしても閉じるようにする
+    shareModal.addEventListener('click', (e) => {
+      if (e.target === shareModal) {
+        shareModal.classList.remove('active');
+      }
+    });
+
+    // 画面に安全に文字を映し出すための変換ルール（記号がこわれないようにする）
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // 3. タブを切り替える動きのルール
+    function showTab(tabNumber) {
+      // 一旦すべてのタブと画面を休み（非表示）にする
+      [tabBtn1, tabBtn2, tabBtn3, tabBtn4].forEach((btn) => btn.classList.remove('active'));
+      [panel1, panel2, panel3, panel4].forEach((panel) => panel.classList.remove('active'));
+
+      // 個人ビューが開いていたら一覧ビューに戻しておく
+      if (viewResultAll && viewResultPersonal) {
+        viewResultAll.style.display = 'block';
+        viewResultPersonal.style.display = 'none';
+      }
+
+      // えらばれた番号の画面だけを映し出す
+      if (tabNumber === 1) {
+        tabBtn1.classList.add('active');
+        panel1.classList.add('active');
+      } else if (tabNumber === 2) {
+        tabBtn2.classList.add('active');
+        panel2.classList.add('active');
+      } else if (tabNumber === 3) {
+        tabBtn3.classList.add('active');
+        panel3.classList.add('active');
+      } else if (tabNumber === 4) {
+        tabBtn4.classList.add('active');
+        panel4.classList.add('active');
+      }
+    }
+
+    tabBtn1.addEventListener('click', () => showTab(1));
+    tabBtn2.addEventListener('click', () => showTab(2));
+    tabBtn3.addEventListener('click', () => showTab(3));
+    tabBtn4.addEventListener('click', () => showTab(4));
+
+    btnToItems.addEventListener('click', () => showTab(2));
+    btnToHistoryFromResult.addEventListener('click', () => showTab(4));
+
+    // 4. メンバーの名札ボタンを画面に描き出すルール
+    // 今日お休みしているメンバーの名前を覚えておく箱（ブラウザから読み込む）
+    let absentMembers = [];
+    try {
+      const savedAbsent = localStorage.getItem('duty_absent_members');
+      if (savedAbsent) {
+        const parsed = JSON.parse(savedAbsent);
+        if (Array.isArray(parsed)) absentMembers = parsed;
+      }
+    } catch (err) {
+      absentMembers = [];
+    }
+
+    function renderMembers() {
+      memberBadges.innerHTML = '';
+      // お休み中の人をのぞいた「参加する人数」をタブの数字に映し出す
+      const activeCount = memberList.filter((name) => !absentMembers.includes(name)).length;
+      countMember.textContent = activeCount;
+      localStorage.setItem('duty_members', JSON.stringify(memberList));
+      localStorage.setItem('duty_absent_members', JSON.stringify(absentMembers));
+
+      if (memberList.length === 0) {
+        memberBadges.innerHTML = '<div class="empty-message">まだメンバーがいません。上の枠から名前を追加してね！</div>';
+        return;
+      }
+
+      memberList.forEach((name, index) => {
+        const isAbsent = absentMembers.includes(name);
+        const badge = document.createElement('div');
+        badge.className = isAbsent ? 'member-badge is-absent' : 'member-badge';
+        badge.title = isAbsent ? 'タップで参加に戻す' : 'タップでお休みにする';
+        badge.innerHTML = `
+          <span>${escapeHtml(name)}</span>
+          ${isAbsent ? '<span class="absent-tag">休み</span>' : ''}
+          <button type="button" class="btn-delete" title="消す">🗑️</button>
+        `;
+
+        // 名札（ゴミ箱以外の部分）をタップしたら「参加／お休み」を切りかえる
+        badge.addEventListener('click', () => {
+          if (absentMembers.includes(name)) {
+            absentMembers = absentMembers.filter((n) => n !== name);
+          } else {
+            absentMembers.push(name);
+          }
+          renderMembers(); // 画面を描きなおして保存する
+        });
+
+        // 🗑️ ゴミ箱ボタンが押されたら、確認してからその人を消す
+        const deleteBtn = badge.querySelector('.btn-delete');
+        deleteBtn.addEventListener('click', async (e) => {
+          e.stopPropagation(); // 名札タップ（お休み切り替え）が動かないようにする
+          const ok = await showAppConfirm(
+            `「${name}」さんをメンバーから削除しますか？`,
+            'メンバーを削除',
+            '🗑️',
+            true
+          );
+          if (!ok) return;
+          memberList.splice(index, 1); // リストから1人消す
+          absentMembers = absentMembers.filter((n) => n !== name); // お休みリストからも消す
+          renderMembers();            // 画面を描きなおす
+        });
+
+        memberBadges.appendChild(badge);
+      });
+    }
+
+    // メンバーを追加するルール（同じ名前がすでにあるときは、呼び方を変えるよう案内する）
+    function handleAddMember() {
+      const name = inputMember.value.trim();
+      if (name === '') return;
+      if (memberList.includes(name)) {
+        // すでに同じ名前があるときは、名字やあだ名などで区別するようわかりやすく伝える
+        showAppAlert(
+          `「${name}」さんはすでに登録されています。\n名字をつけたり、呼び方を変えたりして登録してね！`,
+          '同じ名前があります',
+          '⚠️'
+        );
+        return;
+      }
+      memberList.push(name);
+      inputMember.value = '';
+      renderMembers();
+      inputMember.focus();
+    }
+
+    btnAddMember.addEventListener('click', handleAddMember);
+    inputMember.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        handleAddMember();
+      }
+    });
+
+    // メンバーの「初期セットに戻す」ボタンが押されたときの動き
+    const btnResetMembers = document.getElementById('btn-reset-members');
+    btnResetMembers.addEventListener('click', async () => {
+      // うっかり押しちゃわないように、戻していいか確認の画面を出す
+      const ok = await showAppConfirm(
+        `メンバーを初期セット（最初の${defaultMembers.length}人）に戻しますか？\n今の変更は消えます。`,
+        '初期セットに戻す',
+        '↺',
+        false
+      );
+      if (!ok) return; // キャンセルなら何もしない
+      memberList = [...defaultMembers]; // メンバーを最初のメンバーに戻す
+      absentMembers = [];               // お休み設定も全員「参加」に戻す
+      renderMembers();                  // 画面を描きなおして保存する
+    });
+
+    // 5. 荷物の名札ボタンを画面に描き出すルール（変更したら自動で保存する）
+    function renderItems() {
+      itemBadges.innerHTML = '';
+      countItem.textContent = itemList.length;
+      localStorage.setItem('duty_items', JSON.stringify(itemList));
+      if (typeof saveCurrentPresetItems === 'function') {
+        saveCurrentPresetItems();
+      }
+
+      if (itemList.length === 0) {
+        itemBadges.innerHTML = '<div class="empty-message">まだ荷物がありません。セットボタンを押すか追加してね！</div>';
+        return;
+      }
+
+      itemList.forEach((item, index) => {
+        const weightInfo = getItemWeightInfo(item);
+        const badge = document.createElement('div');
+        badge.className = 'item-badge';
+        badge.innerHTML = `
+          <button type="button" class="btn-weight weight-${weightInfo.level}" title="タップで重さを変更">${weightInfo.label}</button>
+          <span>${escapeHtml(item)}</span>
+          <button type="button" class="btn-delete" title="消す">🗑️</button>
+        `;
+
+        // 重さマークが押されたら「重 → 中 → 軽」を切りかえる
+        const weightBtn = badge.querySelector('.btn-weight');
+        weightBtn.addEventListener('click', () => {
+          toggleItemWeight(item);
+          renderItems(); // 画面を描きなおす
+        });
+
+        // 🗑️ ゴミ箱ボタンが押されたら、確認してからその荷物を消す
+        const deleteBtn = badge.querySelector('.btn-delete');
+        deleteBtn.addEventListener('click', async () => {
+          const ok = await showAppConfirm(
+            `「${item}」を荷物から削除しますか？`,
+            '荷物を削除',
+            '🗑️',
+            true
+          );
+          if (!ok) return;
+          itemList.splice(index, 1); // リストから1つ消す
+          renderItems();            // 画面を描きなおす
+        });
+
+        itemBadges.appendChild(badge);
+      });
+    }
+
+    // 荷物を追加するルール
+    function handleAddItem() {
+      const item = inputItem.value.trim();
+      if (item !== '') {
+        itemList.push(item);
+        inputItem.value = '';
+        renderItems();
+        inputItem.focus();
+      }
+    }
+
+    btnAddItem.addEventListener('click', handleAddItem);
+    inputItem.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        handleAddItem();
+      }
+    });
+
+    // 大会セット・練習試合セットのボタン（えらんでいるセット名と荷物を別々に保存する）
+    let currentPresetName = localStorage.getItem('duty_current_preset') === '練習試合セット'
+      ? '練習試合セット'
+      : '大会セット';
+
+    // いま選んでいるセットの荷物をブラウザに保存するルール
+    function saveCurrentPresetItems() {
+      const key = currentPresetName === '大会セット' ? 'duty_items_tournament' : 'duty_items_practice';
+      localStorage.setItem(key, JSON.stringify(itemList));
+      localStorage.setItem('duty_current_preset', currentPresetName);
+    }
+
+    btnPresetTournament.addEventListener('click', () => {
+      saveCurrentPresetItems(); // 切り替える前に、いまの荷物を保存する
+      currentPresetName = '大会セット';
+      localStorage.setItem('duty_current_preset', currentPresetName);
+      btnPresetTournament.classList.add('active');
+      btnPresetPractice.classList.remove('active');
+      const saved = localStorage.getItem('duty_items_tournament');
+      itemList = saved ? JSON.parse(saved) : [...tournamentPreset]; // 保存があればそれを、なければ初期値を読み込む
+      renderItems();
+    });
+
+    btnPresetPractice.addEventListener('click', () => {
+      saveCurrentPresetItems(); // 切り替える前に、いまの荷物を保存する
+      currentPresetName = '練習試合セット';
+      localStorage.setItem('duty_current_preset', currentPresetName);
+      btnPresetPractice.classList.add('active');
+      btnPresetTournament.classList.remove('active');
+      const saved = localStorage.getItem('duty_items_practice');
+      itemList = saved ? JSON.parse(saved) : [...practicePreset]; // 保存があればそれを、なければ初期値を読み込む
+      renderItems();
+    });
+
+    // 「初期セットに戻す」ボタンの動き（確認してから元の荷物リストと重さに戻す）
+    const btnResetPreset = document.getElementById('btn-reset-preset');
+    btnResetPreset.addEventListener('click', async () => {
+      const ok = await showAppConfirm(
+        `「${currentPresetName}」を初期セットに戻しますか？\n今の変更（荷物の増減や重さ）は消えます。`,
+        '初期セットに戻す',
+        '↺',
+        false
+      );
+      if (!ok) return;
+      itemList = currentPresetName === '大会セット' ? [...tournamentPreset] : [...practicePreset];
+      // 初期セットの荷物の重さ設定も元のおすすめに戻す
+      itemList.forEach((name) => {
+        delete itemWeights[name];
+      });
+      localStorage.setItem('duty_item_weights', JSON.stringify(itemWeights));
+      renderItems(); // 画面を描きなおして保存する
+    });
+
+    // 6. くじ引き（シャッフル）のルール
+    function shuffleArray(array) {
+      const shuffled = [...array];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled;
+    }
+
+    // 7. 当番を決めて「割り当て結果画面」に映し出すルール
+    function decideAndShowDuty() {
+      // お休み中の人をのぞいた「今日参加するメンバー」を取り出す
+      const activeMembers = memberList.filter((name) => !absentMembers.includes(name));
+
+      // 参加メンバーが0人のときはアプリ専用の案内を出す
+      if (activeMembers.length === 0) {
+        showAppAlert('参加するメンバーがいません。「① メンバー」でお休みを解除するか、メンバーを登録してね！', '参加メンバーがいません', '👥');
+        showTab(1);
+        return;
+      }
+
+      // 荷物が0個のときはアプリ専用の案内を出す
+      if (itemList.length === 0) {
+        showAppAlert('「② 荷物」画面で、荷物を1つ以上登録してね！', '荷物がありません', '📦');
+        showTab(2);
+        return;
+      }
+
+      // 参加するメンバーの順番をランダムにくじ引きする
+      const shuffledMembers = shuffleArray(activeMembers);
+
+      // 結果を画面に映し出す（一行でピッタリ収まるように短くスッキリ！）
+      resultSummary.textContent = `決定！（${activeMembers.length}人 / 荷物${itemList.length}個）`;
+      resultListElement.innerHTML = '';
+
+      // メンバーごとの荷物入れと、重さの合計・重い荷物の数を準備する
+      const assignments = shuffledMembers.map((name) => {
+        return {
+          memberName: name,
+          items: [],
+          totalWeight: 0, // 今持っている荷物の重さの合計
+          heavyCount: 0   // 重い荷物（ボール袋やキーパーなど）を持っている数
+        };
+      });
+
+      // 配る荷物のリストを作る（「キーパー　中身有り」は2人分に増やす）
+      const itemsToDistribute = [];
+      itemList.forEach((item) => {
+        const info = getItemWeightInfo(item);
+        if (item.includes('キーパー　中身有り')) {
+          itemsToDistribute.push({ name: `${item}（2人で協力）`, weight: info.weight, isHeavy: info.isHeavy });
+          itemsToDistribute.push({ name: `${item}（2人で協力）`, weight: info.weight, isHeavy: info.isHeavy });
+        } else {
+          itemsToDistribute.push({ name: item, weight: info.weight, isHeavy: info.isHeavy });
+        }
+      });
+
+      // 荷物の順番をまず完全にランダムにシャッフルする！
+      const shuffledItems = shuffleArray(itemsToDistribute);
+
+      // 重い荷物 → ふつう → 軽い の順番で配れるように並び替える
+      shuffledItems.sort((a, b) => b.weight - a.weight);
+
+      // ★ 超公平＆毎回ランダム＆最近の荷物を避けるくじ引きルール！
+      // 直近3回分の記録から、メンバーごとに「最近持った荷物」を調べておく
+      const recentItemsByMember = {};
+      dutyHistory.slice(0, 3).forEach((rec) => {
+        if (!rec.assignments) return;
+        rec.assignments.forEach((a) => {
+          if (!recentItemsByMember[a.memberName]) {
+            recentItemsByMember[a.memberName] = new Set();
+          }
+          (a.items || []).forEach((it) => recentItemsByMember[a.memberName].add(it));
+        });
+      });
+
+      const memberCount = assignments.length;
+      const maxItemsPerPerson = Math.ceil(shuffledItems.length / memberCount);
+
+      shuffledItems.forEach((item) => {
+        // まだ目標個数（maxItemsPerPerson）に達していない人を候補にする
+        let candidates = assignments.filter((a) => a.items.length < maxItemsPerPerson);
+
+        // すでに同じ荷物を持っていない人を優先する（2人で協力などの重複を防ぐ）
+        const notHoldingSame = candidates.filter((c) => !c.items.includes(item.name));
+        if (notHoldingSame.length > 0) {
+          candidates = notHoldingSame;
+        }
+
+        // 重い荷物のときは「重い荷物を持っている数が一番少ない人」を最優先にする（1人に2つ当たらないようにする！）
+        if (item.isHeavy) {
+          const minHeavy = Math.min(...candidates.map((c) => c.heavyCount));
+          candidates = candidates.filter((c) => c.heavyCount === minHeavy);
+        }
+
+        // 荷物の個数が一番少ない人を優先して、全員の個数が均等になるようにする
+        const minCount = Math.min(...candidates.map((c) => c.items.length));
+        candidates = candidates.filter((c) => c.items.length === minCount);
+
+        // その中で「合計の重さ」が一番軽い人たち（負担が軽い人）を全員あつめる
+        const minWeight = Math.min(...candidates.map((c) => c.totalWeight));
+        let bestCandidates = candidates.filter((c) => Math.abs(c.totalWeight - minWeight) < 0.2);
+
+        // 最近その荷物を持っていない人を優先する（同じ荷物が続かないようにする）
+        const freshCandidates = bestCandidates.filter((c) => {
+          const recentSet = recentItemsByMember[c.memberName];
+          return !recentSet || !recentSet.has(item.name);
+        });
+        if (freshCandidates.length > 0) {
+          bestCandidates = freshCandidates;
+        }
+
+        // 候補者の中から、完全にランダムなくじ引きで1人を選ぶ！
+        const bestMember = bestCandidates[Math.floor(Math.random() * bestCandidates.length)];
+
+        bestMember.items.push(item.name);
+        bestMember.totalWeight += item.weight;
+        if (item.isHeavy) {
+          bestMember.heavyCount += 1;
+        }
+      });
+
+      // メンバーごとに「一行の割り当て結果」を作って画面に映し出す
+      currentLatestAssignments = assignments; // 最新の割り当てを保管
+      currentHistoryId = null;                // 新しいくじ引き結果なので「まだ未記録」にする
+
+      // 試合名入力欄に初期値をセット
+      const now = new Date();
+      inputDutyMatchName.value = `${now.getMonth() + 1}/${now.getDate()} ${currentPresetName}`;
+
+      updateResultSummaryCount(assignments);
+      renderAssignmentsList(assignments);
+
+      // 履歴に自動で記録する！
+      // 「結果を保存・共有する」ボタンを押したときに記録に保存する（ここではまだ保存しない）
+
+      // ③ 割り当て結果のタブに画面をパッと切り替える（直後の誤タップを防ぐガード付き！）
+      isTransitioning = true;
+      showTab(3);
+      setTimeout(() => {
+        isTransitioning = false;
+      }, 500);
+    }
+
+    // 結果画面の上の「人数と荷物の合計個数」を最新の数に更新するルール
+    function updateResultSummaryCount(assignments) {
+      if (!assignments || assignments.length === 0) return;
+      const totalItems = assignments.reduce((sum, a) => sum + (a.items ? a.items.length : 0), 0);
+      if (isViewerMode) {
+        resultSummary.textContent = `全体の結果（${assignments.length}人 / 荷物${totalItems}個）`;
+      } else {
+        resultSummary.textContent = `決定！（${assignments.length}人 / 荷物${totalItems}個）`;
+      }
+    }
+
+    // 割り当て結果の一覧を描き出すルール
+    function renderAssignmentsList(assignments) {
+      resultListElement.innerHTML = '';
+      if (!assignments || assignments.length === 0) {
+        resultListElement.innerHTML = '<div class="empty-message">まだ結果がありません。「② 荷物」画面で「当番を決める！」を押してね！</div>';
+        btnOpenShareModal.style.display = 'none';
+        return;
+      }
+
+      // 結果が決まったので、保存・共有ボタンを表示する
+      btnOpenShareModal.style.display = 'flex';
+
+      assignments.forEach((assignment, assignIndex) => {
+        const row = document.createElement('div');
+        row.className = 'result-row';
+        row.title = 'タップしてこの人の荷物を大きく確認！';
+
+        let itemsHtml = '';
+        if (assignment.items.length > 0) {
+          itemsHtml = assignment.items
+            .map((item, itemIndex) => `
+              <span class="result-item-chip">
+                ${escapeHtml(item)}
+                <button type="button" class="btn-edit-item-chip" title="荷物を削除" data-assign="${assignIndex}" data-item="${itemIndex}">×</button>
+              </span>
+            `)
+            .join('');
+        } else {
+          itemsHtml = '<span class="no-items-text">荷物なし（応援・サポート）</span>';
+        }
+
+        row.innerHTML = `
+          <div class="result-member-name">${escapeHtml(assignment.memberName)}</div>
+          <div class="result-items-box">
+            ${itemsHtml}
+          </div>
+        `;
+
+        // 荷物の削除（×ボタン）を押したときは、確認してから削除する
+        const deleteButtons = row.querySelectorAll('.btn-edit-item-chip');
+        deleteButtons.forEach((btn) => {
+          btn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const aIdx = parseInt(btn.getAttribute('data-assign'), 10);
+            const iIdx = parseInt(btn.getAttribute('data-item'), 10);
+            const targetMember = assignments[aIdx].memberName;
+            const targetItem = assignments[aIdx].items[iIdx];
+            const ok = await showAppConfirm(
+              `「${targetMember}」さんの「${targetItem}」を削除しますか？`,
+              '担当の荷物を削除',
+              '🗑️',
+              true
+            );
+            if (!ok) return;
+            assignments[aIdx].items.splice(iIdx, 1);
+            updateResultSummaryCount(assignments);
+            renderAssignmentsList(assignments);
+            syncCurrentHistoryRecord(); // すでに記録済みなら、荷物の削除を記録にも反映する
+          });
+        });
+
+        // 行をタップしたら、その人の名前と荷物だけの拡大画面を開く
+        row.addEventListener('click', () => {
+          if (isTransitioning) return;
+          openPersonalView(assignment, assignments);
+        });
+
+        resultListElement.appendChild(row);
+      });
+    }
+
+    // 「（2人で協力）」がつく荷物について、いっしょに運ぶ相方の名前を探すルール
+    function findCoopPartners(itemName, myName, assignmentsList) {
+      if (!itemName || !itemName.includes('（2人で協力）') || !Array.isArray(assignmentsList)) {
+        return [];
+      }
+      return assignmentsList
+        .filter((a) => a.memberName !== myName && Array.isArray(a.items) && a.items.includes(itemName))
+        .map((a) => a.memberName);
+    }
+
+    // 個人画面で見やすいように、相方の名前を入れた表示用の文字を作るルール
+    function formatPersonalItemLabel(itemName, myName, assignmentsList) {
+      const partners = findCoopPartners(itemName, myName, assignmentsList);
+      if (partners.length > 0) {
+        const partnerText = partners.map((p) => `${p}さん`).join('・');
+        return itemName.replace('（2人で協力）', `（${partnerText}と2人で協力）`);
+      }
+      return itemName;
+    }
+
+    // 個人専用画面を開く共通ルール（アプリ使用中は荷物追加もできる）
+    function openPersonalView(assignment, currentAssignmentsList) {
+      if (isTransitioning) return;
+      viewResultAll.style.display = 'none';
+      viewResultPersonal.style.display = 'block';
+
+      let itemsHtml = '';
+      if (assignment.items && assignment.items.length > 0) {
+        itemsHtml = assignment.items
+          .map((item, idx) => {
+            const displayLabel = formatPersonalItemLabel(item, assignment.memberName, currentAssignmentsList);
+            const deleteBtnHtml = isViewerMode
+              ? ''
+              : `<button type="button" class="btn-personal-delete-item" data-item-index="${idx}" title="荷物を削除" style="background: #fed7d7; color: #c53030; border: none; border-radius: 50%; width: 28px; height: 28px; font-size: 16px; font-weight: bold; line-height: 1; cursor: pointer; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;">×</button>`;
+            return `
+              <div class="personal-item-card" data-item-index="${idx}" style="cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                <span>${escapeHtml(displayLabel)}</span>
+                ${deleteBtnHtml}
+              </div>
+            `;
+          })
+          .join('');
+      } else {
+        itemsHtml = '<div class="no-items-text" style="font-size: 14px; padding: 16px;">今日は荷物なし（応援・サポート）です！</div>';
+      }
+
+      // 見る専用モードのときは荷物の追加枠をかくす
+      const addBoxHtml = isViewerMode
+        ? ''
+        : `
+          <div class="input-group" style="margin-top: 12px; margin-bottom: 0;">
+            <input type="text" id="input-personal-add-item" class="text-input" placeholder="この人に荷物を追加">
+            <button type="button" id="btn-personal-add-item" class="btn-add">追加</button>
+          </div>
+        `;
+
+      personalContainerContent.innerHTML = `
+        <div class="personal-header">
+          <div class="personal-member-title">${escapeHtml(assignment.memberName)} さんの荷物</div>
+          <div class="personal-count-badge">合計 ${assignment.items ? assignment.items.length : 0} 個</div>
+        </div>
+        <div class="personal-items-list">
+          ${itemsHtml}
+        </div>
+        ${addBoxHtml}
+      `;
+
+      // 荷物をタップしたら詳細ポップアップを表示するルール
+      const itemCards = personalContainerContent.querySelectorAll('.personal-item-card');
+      itemCards.forEach((card) => {
+        card.addEventListener('click', () => {
+          if (isTransitioning) return;
+          const idx = parseInt(card.getAttribute('data-item-index'), 10);
+          const itemName = assignment.items[idx];
+          if (!itemName) return;
+          const partners = findCoopPartners(itemName, assignment.memberName, currentAssignmentsList);
+          const partnerLine = partners.length > 0
+            ? `\nいっしょに運ぶ人：${partners.map((p) => `${p} さん`).join('・')}`
+            : '';
+          showAppAlert(
+            `担当：${assignment.memberName} さん${partnerLine}\n\n忘れずに準備・確認しよう！`,
+            `📦 ${itemName}`,
+            '🎒'
+          );
+        });
+      });
+
+      // 荷物の追加・削除ボタンの動き（見る専用モードでは動かない）
+      if (!isViewerMode) {
+        const deleteBtns = personalContainerContent.querySelectorAll('.btn-personal-delete-item');
+        deleteBtns.forEach((btn) => {
+          btn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const idx = parseInt(btn.getAttribute('data-item-index'), 10);
+            const targetItem = assignment.items[idx];
+            if (!targetItem) return;
+            const ok = await showAppConfirm(
+              `「${assignment.memberName}」さんの「${targetItem}」を削除しますか？`,
+              '担当の荷物を削除',
+              '🗑️',
+              true
+            );
+            if (!ok) return;
+            assignment.items.splice(idx, 1);
+            updateResultSummaryCount(currentAssignmentsList);
+            renderAssignmentsList(currentAssignmentsList);
+            syncCurrentHistoryRecord();
+            openPersonalView(assignment, currentAssignmentsList);
+          });
+        });
+
+        const inputPersonalAddItem = document.getElementById('input-personal-add-item');
+        const btnPersonalAddItem = document.getElementById('btn-personal-add-item');
+        const handlePersonalAdd = () => {
+          const val = inputPersonalAddItem.value.trim();
+          if (val) {
+            if (!assignment.items) assignment.items = [];
+            assignment.items.push(val);
+            updateResultSummaryCount(currentAssignmentsList);
+            renderAssignmentsList(currentAssignmentsList); // 一覧も最新にする
+            syncCurrentHistoryRecord();                    // すでに記録済みなら、荷物の追加を記録にも反映する
+            openPersonalView(assignment, currentAssignmentsList);
+          }
+        };
+        btnPersonalAddItem.addEventListener('click', handlePersonalAdd);
+        inputPersonalAddItem.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            handlePersonalAdd();
+          }
+        });
+      }
+    }
+
+    // 過去の記録に1件だけ新しく追加するルール
+    function saveToHistory(assignments) {
+      const now = new Date();
+      const dateStr = `${now.getMonth() + 1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const newId = `hist_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const totalItems = assignments.reduce((sum, a) => sum + (a.items ? a.items.length : 0), 0);
+      const record = {
+        id: newId,
+        title: `${currentPresetName}（${assignments.length}人 / ${totalItems}個）`,
+        matchName: inputDutyMatchName.value.trim(),
+        date: dateStr,
+        assignments: JSON.parse(JSON.stringify(assignments))
+      };
+      currentHistoryId = newId;
+      dutyHistory.unshift(record); // 一番上に追加
+      if (dutyHistory.length > 15) dutyHistory.pop(); // 最大15件保存
+      localStorage.setItem('duty_history', JSON.stringify(dutyHistory));
+      renderHistory();
+    }
+
+    // 過去の記録を画面に映し出すルール
+    function renderHistory() {
+      historyListElement.innerHTML = '';
+      if (dutyHistory.length === 0) {
+        historyListElement.innerHTML = '<div class="empty-message">まだ記録がありません。当番を決めるとここに残ります！</div>';
+        return;
+      }
+
+      dutyHistory.forEach((rec, idx) => {
+        const card = document.createElement('div');
+        card.className = 'history-card';
+
+        card.innerHTML = `
+          <div class="history-card-header">
+            <span class="history-card-title">${escapeHtml(rec.matchName || rec.title)}</span>
+            <div style="display: flex; align-items: center; gap: 4px; flex-shrink: 0;">
+              <span class="history-card-date">${escapeHtml(rec.date)}</span>
+              <button type="button" class="btn-delete" title="この記録を消す" style="width: 28px; height: 28px; font-size: 13px;">🗑️</button>
+            </div>
+          </div>
+        `;
+
+        // 🗑️ ゴミ箱ボタンを押したら、記録の名前を出して確認してから消す
+        const deleteBtn = card.querySelector('.btn-delete');
+        deleteBtn.addEventListener('click', async (e) => {
+          e.stopPropagation(); // カード全体のタップ（結果を開く動き）を止める
+          const recordName = rec.matchName || rec.title;
+          const ok = await showAppConfirm(
+            `「${recordName}」を削除しますか？\n一度消すと元に戻せません。`,
+            '記録を削除',
+            '🗑️',
+            true
+          );
+          if (!ok) return;
+          if (rec.id === currentHistoryId) {
+            currentHistoryId = null;
+          }
+          dutyHistory.splice(idx, 1);
+          localStorage.setItem('duty_history', JSON.stringify(dutyHistory));
+          renderHistory();
+        });
+
+        // 過去の記録をタップしたら、その時の割り当て結果をパッと表示（そのまま編集や共有もできる！）
+        card.addEventListener('click', () => {
+          currentLatestAssignments = JSON.parse(JSON.stringify(rec.assignments));
+          currentHistoryId = rec.id;
+          inputDutyMatchName.value = rec.matchName || rec.title;
+          updateResultSummaryCount(currentLatestAssignments);
+          renderAssignmentsList(currentLatestAssignments);
+          showTab(3);
+        });
+
+        historyListElement.appendChild(card);
+      });
+    }
+
+    // 📱 アプリ風モーダルダイアログの操作ルール
+    const appModal = document.getElementById('app-modal');
+    const modalIcon = document.getElementById('modal-icon');
+    const modalTitle = document.getElementById('modal-title');
+    const modalMessage = document.getElementById('modal-message');
+    const modalInput = document.getElementById('modal-input');
+    const modalBtnCancel = document.getElementById('modal-btn-cancel');
+    const modalBtnOk = document.getElementById('modal-btn-ok');
+
+    let modalResolve = null;
+
+    // アプリ風のアラート（案内）を出す関数
+    function showAppAlert(message, title = 'お知らせ', icon = 'ℹ️') {
+      return new Promise((resolve) => {
+        modalResolve = resolve;
+        modalIcon.textContent = icon;
+        modalTitle.textContent = title;
+        modalMessage.textContent = message;
+        modalInput.style.display = 'none';
+        modalBtnCancel.style.display = 'none';
+        modalBtnOk.textContent = 'OK';
+        modalBtnOk.className = 'modal-btn modal-btn-ok';
+        appModal.classList.add('active');
+      });
+    }
+
+    // アプリ風の確認ダイアログ（OK/キャンセル）を出す関数
+    function showAppConfirm(message, title = '確認', icon = '🚪', isDanger = false) {
+      return new Promise((resolve) => {
+        modalResolve = resolve;
+        modalIcon.textContent = icon;
+        modalTitle.textContent = title;
+        modalMessage.textContent = message;
+        modalInput.style.display = 'none';
+        modalBtnCancel.style.display = 'block';
+        modalBtnCancel.textContent = 'キャンセル';
+        modalBtnOk.textContent = isDanger ? '消す' : 'OK';
+        modalBtnOk.className = isDanger ? 'modal-btn modal-btn-danger' : 'modal-btn modal-btn-ok';
+        appModal.classList.add('active');
+      });
+    }
+
+    // アプリ風の文字入力ダイアログを出す関数
+    function showAppPrompt(message, defaultValue = '', title = '入力', icon = '✏️') {
+      return new Promise((resolve) => {
+        modalResolve = resolve;
+        modalIcon.textContent = icon;
+        modalTitle.textContent = title;
+        modalMessage.textContent = message;
+        modalInput.style.display = 'block';
+        modalInput.value = defaultValue;
+        modalBtnCancel.style.display = 'block';
+        modalBtnCancel.textContent = 'キャンセル';
+        modalBtnOk.textContent = '保存';
+        modalBtnOk.className = 'modal-btn modal-btn-ok';
+        appModal.classList.add('active');
+        setTimeout(() => modalInput.focus(), 150);
+      });
+    }
+
+    // 確認・案内ポップアップをキャンセル扱いで閉じる共通ルール
+    function closeAppModalAsCancel() {
+      appModal.classList.remove('active');
+      if (modalResolve) {
+        modalResolve(modalInput.style.display === 'block' ? null : false);
+        modalResolve = null;
+      }
+    }
+
+    modalBtnCancel.addEventListener('click', closeAppModalAsCancel);
+
+    // 確認・案内ポップアップの外側（暗い背景）をタップしてもキャンセル扱いで閉じる
+    appModal.addEventListener('click', (e) => {
+      if (e.target === appModal) {
+        closeAppModalAsCancel();
+      }
+    });
+
+    modalBtnOk.addEventListener('click', () => {
+      appModal.classList.remove('active');
+      if (modalResolve) {
+        if (modalInput.style.display === 'block') {
+          modalResolve(modalInput.value.trim());
+        } else {
+          modalResolve(true);
+        }
+        modalResolve = null;
+      }
+    });
+
+    // ==========================================
+    // 📤 LINE・メールで結果を見やすく送る動きのルール
+    // ==========================================
+
+    // 今の試合名を取り出すルール
+    function getCurrentMatchName() {
+      const now = new Date();
+      return inputDutyMatchName.value.trim() || `${now.getMonth() + 1}/${now.getDate()} の荷物割り当て`;
+    }
+
+    // 結果データをできる限り短い記号に変えてリンクに入れるルール
+    function buildShareUrl(matchName, assignments) {
+      const encodePart = (val, list) => {
+        const idx = list.indexOf(val);
+        if (idx !== -1) return String(idx);
+        return '_' + String(val).replace(/[;:,|\n]/g, ' ');
+      };
+      const rows = assignments.map((item) => {
+        const m = encodePart(item.memberName, defaultMembers);
+        const its = (item.items || []).map((it) => encodePart(it, tournamentPreset)).join(',');
+        return `${m}:${its}`;
+      }).join(';');
+      const compact = `${matchName.replace(/\|/g, ' ')}|${rows}`;
+
+      const bytes = new TextEncoder().encode(compact);
+      let binary = '';
+      bytes.forEach((b) => {
+        binary += String.fromCharCode(b);
+      });
+      const encoded = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      const baseUrl = window.location.href.split('#')[0];
+      return `${baseUrl}#r=${encoded}`;
+    }
+
+    // リンクに入っている結果データを元にもどすルール
+    function readShareDataFromHash() {
+      const hash = window.location.hash || '';
+      const isCompact = hash.startsWith('#r=');
+      const isLegacy = hash.startsWith('#result=');
+      if (!isCompact && !isLegacy) return null;
+      try {
+        let encoded = hash.slice(isCompact ? '#r='.length : '#result='.length);
+        encoded = encoded.replace(/-/g, '+').replace(/_/g, '/');
+        while (encoded.length % 4 !== 0) encoded += '=';
+        const binary = atob(encoded);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        const text = new TextDecoder().decode(bytes);
+
+        if (isCompact) {
+          const sepIdx = text.indexOf('|');
+          if (sepIdx === -1) return null;
+          const title = text.slice(0, sepIdx) || '荷物割り当て結果';
+          const body = text.slice(sepIdx + 1);
+          const decodePart = (tok, list) => {
+            if (!tok) return '';
+            if (tok.startsWith('_')) return tok.slice(1);
+            const idx = parseInt(tok, 10);
+            return !isNaN(idx) && list[idx] ? list[idx] : tok;
+          };
+          const assignments = body ? body.split(';').map((row) => {
+            const [m, itsStr] = row.split(':');
+            const items = itsStr ? itsStr.split(',').filter(Boolean).map((t) => decodePart(t, tournamentPreset)) : [];
+            return { memberName: decodePart(m, defaultMembers), items };
+          }) : [];
+          return { title, assignments };
+        }
+
+        const parsed = JSON.parse(text);
+        if (!parsed || !Array.isArray(parsed.a)) return null;
+        return {
+          title: parsed.t || '荷物割り当て結果',
+          assignments: parsed.a.map((row) => ({
+            memberName: row[0] || '',
+            items: Array.isArray(row[1])
+              ? row[1].map((it) => (typeof it === 'number' && tournamentPreset[it] ? tournamentPreset[it] : it))
+              : []
+          }))
+        };
+      } catch (err) {
+        return null;
+      }
+    }
+
+    // 文字をクリップボードにコピーする安心ルール（iPhone・Android・LINE内ブラウザ対応）
+    async function copyTextSafely(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (err) {
+          // 失敗したら下の方法（textarea）をためす
+        }
+      }
+      const tempArea = document.createElement('textarea');
+      tempArea.value = text;
+      tempArea.setAttribute('readonly', '');
+      tempArea.style.position = 'fixed';
+      tempArea.style.top = '0';
+      tempArea.style.left = '0';
+      tempArea.style.opacity = '0';
+      document.body.appendChild(tempArea);
+      tempArea.focus();
+      tempArea.select();
+      tempArea.setSelectionRange(0, 999999); // iPhoneでも全部選べるようにする
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (err) {
+        ok = false;
+      }
+      document.body.removeChild(tempArea);
+      return ok;
+    }
+
+    // 割り当て結果があるかチェックするルール
+    function hasAssignmentsOrAlert() {
+      if (!currentLatestAssignments || currentLatestAssignments.length === 0) {
+        showAppAlert('まだ割り当て結果がありません。「② 荷物」画面で「当番を決める！」を押してね！', '結果がありません', '📦');
+        return false;
+      }
+      return true;
+    }
+
+    // インターネットの短縮URLサービスを使ってURLを短くするルール（失敗したら元のURLを使う）
+    async function shortenUrlIfPossible(longUrl) {
+      if (!longUrl.startsWith('http://') && !longUrl.startsWith('https://')) {
+        return longUrl;
+      }
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3000);
+        const res = await fetch(`https://is.gd/create.php?format=json&url=${encodeURIComponent(longUrl)}`, {
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.shorturl) {
+            return data.shorturl;
+          }
+        }
+      } catch (err) {
+        // ネットに繋がっていない時や制限がある時はそのまま元のURLを使う
+      }
+      return longUrl;
+    }
+
+    // 📤 共有URLを送る・コピーするボタン（1つにまとめた動き）
+    const btnShareUrlOne = document.getElementById('btn-share-url-one');
+    btnShareUrlOne.addEventListener('click', async () => {
+      if (!hasAssignmentsOrAlert()) return;
+      syncCurrentHistoryRecord(); // 共有ボタンを押したときも、いまの試合名や荷物を記録に保存する
+      const matchName = getCurrentMatchName();
+      const rawUrl = buildShareUrl(matchName, currentLatestAssignments);
+      btnShareUrlOne.disabled = true;
+      btnShareUrlOne.textContent = '⏳ URLを短くしています...';
+      const shareUrl = await shortenUrlIfPossible(rawUrl);
+      btnShareUrlOne.disabled = false;
+      btnShareUrlOne.textContent = '📤 共有';
+      const shareTitle = `${matchName} 荷物割り当て結果`;
+      const message = `📦 ${shareTitle}\n👇 タップして自分の荷物を確認してください！`;
+
+      // スマホなどで「送るアプリをえらぶ画面」が使えるときはそれを開く
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: shareTitle,
+            text: message,
+            url: shareUrl
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return; // キャンセルされたら何もしない
+        }
+      }
+
+      // 選べない画面のときは、別画面を出さずにそのままURLをコピーして文字で知らせる
+      const ok = await copyTextSafely(shareUrl);
+      const shareCopyStatus = document.getElementById('share-copy-status');
+      if (ok) {
+        if (shareCopyStatus) {
+          shareCopyStatus.style.display = 'block';
+        }
+      } else {
+        // もし自動でコピーできないときは、URLをそのまま選んでコピーできるように出す
+        showAppPrompt(
+          '下のURLを長押ししてコピーしてください！',
+          shareUrl,
+          '共有URL',
+          '🔗'
+        );
+      }
+    });
+
+    // 共有リンクから開かれたときに「結果を見る専用モード」を起動するルール
+    function checkAndStartViewerMode() {
+      const shared = readShareDataFromHash();
+      if (!shared) return false;
+
+      isViewerMode = true;
+      document.body.classList.add('viewer-mode');
+      // 8人以下ならスクロールなしで大きく見やすくする
+      if (shared.assignments.length <= 8) {
+        document.body.classList.add('no-scroll-list');
+      } else {
+        document.body.classList.remove('no-scroll-list');
+      }
+      viewerBannerTitle.textContent = `📦 ${shared.title}`;
+
+      const totalItems = shared.assignments.reduce((sum, a) => sum + (a.items ? a.items.length : 0), 0);
+      resultSummary.textContent = `全体の結果（${shared.assignments.length}人 / 荷物${totalItems}個）`;
+      currentLatestAssignments = shared.assignments;
+      renderAssignmentsList(shared.assignments);
+      showTab(3);
+      return true;
+    }
+
+    // 「全員の一覧にもどる」ボタンを押したときのルール（誤タップガード付き！）
+    btnBackToAll.addEventListener('click', (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      isTransitioning = true;
+      viewResultPersonal.style.display = 'none';
+      viewResultAll.style.display = 'block';
+
+      // 400ミリ秒ガードして、戻った瞬間の下の行の誤タップを完全に防ぐ！
+      setTimeout(() => {
+        isTransitioning = false;
+      }, 400);
+    });
+
+    btnDecideDuty.addEventListener('click', decideAndShowDuty);
+    btnReshuffle.addEventListener('click', decideAndShowDuty);
+
+    // 最初は前回えらんでいたセット（なければ大会セット）と荷物を復元して画面を表示する
+    if (currentPresetName === '練習試合セット') {
+      btnPresetPractice.classList.add('active');
+      btnPresetTournament.classList.remove('active');
+      const savedPractice = localStorage.getItem('duty_items_practice');
+      itemList = savedPractice ? JSON.parse(savedPractice) : [...practicePreset];
+    } else {
+      btnPresetTournament.classList.add('active');
+      btnPresetPractice.classList.remove('active');
+      const savedTournament = localStorage.getItem('duty_items_tournament') || localStorage.getItem('duty_items');
+      itemList = savedTournament ? JSON.parse(savedTournament) : [...tournamentPreset];
+      if (itemList.length === 0 && !localStorage.getItem('duty_items_tournament')) {
+        itemList = [...tournamentPreset];
+      }
+    }
+    renderMembers();
+    renderItems();
+    renderHistory();
+    renderAssignmentsList(currentLatestAssignments);
+    // ⬅️ どの画面からでも1つ前に戻るボタンの動き
+    const btnGlobalBack = document.getElementById('btn-global-back');
+    let currentActiveTab = 1;
+    let previousTab = 1;
+
+    btnGlobalBack.addEventListener('click', () => {
+      // 個人画面を開いているときは、まず全員の一覧に戻る
+      if (viewResultPersonal.style.display === 'block') {
+        btnBackToAll.click();
+        return;
+      }
+      // 見る専用モードのときはそれ以上戻らない
+      if (isViewerMode) return;
+
+      // いまのタブから1つ前のタブに戻る（1なら記録画面へ、それ以外は1つ前へ）
+      if (currentActiveTab > 1) {
+        showTab(currentActiveTab - 1);
+      } else {
+        showTab(previousTab !== 1 ? previousTab : 4);
+      }
+    });
+
+    // タブを切り替えたときに、いまのタブ番号を覚えておき、①メンバーでは戻るボタンを隠す
+    const originalShowTab = showTab;
+    showTab = function (tabNum) {
+      if (currentActiveTab !== tabNum) {
+        previousTab = currentActiveTab;
+        currentActiveTab = tabNum;
+      }
+      if (!isViewerMode && tabNum === 1) {
+        btnGlobalBack.style.visibility = 'hidden';
+      } else {
+        btnGlobalBack.style.visibility = 'visible';
+      }
+      originalShowTab(tabNum);
+    };
+
+    // 最初は①メンバー画面なので戻るボタンを隠しておく
+    btnGlobalBack.style.visibility = 'hidden';
+
+    // ⌨️ スマホで文字を打つときにキーボードで隠れないよう、画面を上に動かすルール
+    document.addEventListener('focusin', (e) => {
+      const target = e.target;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+        // 画面の一番下にある入力欄でも上に上げられるように、一時的に下の余白を広げる
+        document.body.style.paddingBottom = '45vh';
+        // キーボードが出るのを少し待ってから、入力欄が真ん中に来るように動かす
+        setTimeout(() => {
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 300);
+      }
+    });
+
+    // 文字を打ち終わってキーボードが閉じたら、下の余白を元に戻す
+    document.addEventListener('focusout', (e) => {
+      const target = e.target;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+        setTimeout(() => {
+          const active = document.activeElement;
+          if (!active || (active.tagName !== 'INPUT' && active.tagName !== 'TEXTAREA')) {
+            document.body.style.paddingBottom = '';
+          }
+        }, 150);
+      }
+    });
+
+    // 💾 画面を移動したり閉じたりするときも、追加したメンバーや荷物が消えないように保存する
+    window.addEventListener('pagehide', () => {
+      if (!isViewerMode) {
+        localStorage.setItem('duty_members', JSON.stringify(memberList));
+        localStorage.setItem('duty_items', JSON.stringify(itemList));
+      }
+    });
+
+    checkAndStartViewerMode();
+  </script>
+</body>
+
+</html>
